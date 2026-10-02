@@ -1,34 +1,31 @@
-import type { EarnedBadge, PracticeSession } from '@/lib/progress/store'
-import { practiceStreak, summarizeActivity, type ActivitySummary } from '@/lib/progress/summary'
+import type { ActivityProgress, Attempt, EarnedBadge } from '@/lib/domain/types'
+import { activityProgress, bestMetric, latestMetric, practiceStreak, subjectProgress } from '@/lib/domain/progress'
+import { pianoCourse, PIANO_SUBJECT_ID } from './course'
 import { PIANO_LESSONS, type PianoLesson } from './lessons'
 
-export const PIANO_SKILL = 'piano'
+export { PIANO_SUBJECT_ID }
 
-export type LessonProgress = ActivitySummary & {
+export type LessonProgress = ActivityProgress & {
   lesson: PianoLesson
-  completed: boolean
   latestRhythm?: number
   bestRhythm?: number
 }
 
-export function lessonProgress(sessions: PracticeSession[], lesson: PianoLesson): LessonProgress {
-  const s = summarizeActivity(sessions, lesson.id)
-  return {
-    ...s,
-    lesson,
-    completed: s.bestScore >= lesson.goalAccuracy,
-    latestRhythm: s.latestMetric('rhythm'),
-    bestRhythm: s.bestMetric('rhythm'),
-  }
+/** Generic activity progress plus piano-specific rhythm figures. */
+export function lessonProgress(attempts: Attempt[], lesson: PianoLesson): LessonProgress {
+  const p = activityProgress(attempts, { id: lesson.id, completionPercent: lesson.goalAccuracy })
+  return { ...p, lesson, latestRhythm: latestMetric(p, 'rhythm'), bestRhythm: bestMetric(p, 'rhythm') }
 }
 
-export function pianoOverview(sessions: PracticeSession[]) {
-  const lessons = PIANO_LESSONS.map((l) => lessonProgress(sessions, l))
+export function pianoOverview(attempts: Attempt[], now = new Date()) {
+  const lessons = PIANO_LESSONS.map((l) => lessonProgress(attempts, l))
+  const subject = subjectProgress(attempts, PIANO_SUBJECT_ID, [pianoCourse], now)
   return {
     lessons,
-    streak: practiceStreak(sessions),
-    totalSessions: sessions.length,
-    totalMinutes: Math.round(sessions.reduce((a, s) => a + s.durationMs, 0) / 60000),
+    subject,
+    streak: subject.streakDays,
+    totalAttempts: subject.attemptCount,
+    totalMinutes: subject.totalMinutes,
     completedCount: lessons.filter((l) => l.completed).length,
   }
 }
@@ -43,7 +40,7 @@ export type BadgeDef = {
   title: string
   /** How to earn it, phrased for children */
   hint: string
-  earned: (sessions: PracticeSession[]) => boolean
+  earned: (attempts: Attempt[]) => boolean
 }
 
 export const PIANO_BADGES: BadgeDef[] = [
@@ -98,13 +95,13 @@ export const PIANO_BADGES: BadgeDef[] = [
   },
 ]
 
-export function earnedBadgeIds(sessions: PracticeSession[]) {
-  return PIANO_BADGES.filter((b) => b.earned(sessions)).map((b) => b.id)
+export function earnedBadgeIds(attempts: Attempt[]) {
+  return PIANO_BADGES.filter((b) => b.earned(attempts)).map((b) => b.id)
 }
 
 /** Badge list with earned state; stored badges keep their original date. */
-export function badgeStatus(sessions: PracticeSession[], stored: EarnedBadge[]) {
-  const computed = new Set(earnedBadgeIds(sessions))
+export function badgeStatus(attempts: Attempt[], stored: EarnedBadge[]) {
+  const computed = new Set(earnedBadgeIds(attempts))
   return PIANO_BADGES.map((b) => {
     const saved = stored.find((x) => x.id === b.id)
     return { ...b, isEarned: computed.has(b.id) || !!saved, earnedAt: saved?.earnedAt }

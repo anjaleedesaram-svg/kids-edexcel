@@ -1,14 +1,15 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Fredoka, Nunito } from 'next/font/google'
+import { APP_NAME, APP_TAGLINE } from '@/lib/site'
 import './globals.css'
 
 const nunito = Nunito({ subsets: ['latin'], variable: '--font-nunito' })
 const fredoka = Fredoka({ subsets: ['latin'], variable: '--font-fredoka' })
 
 export const metadata: Metadata = {
-  title: 'Piano Practice',
-  description: 'Practice piano with on-device note detection, friendly feedback and progress tracking for kids.',
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
+  description: `${APP_TAGLINE}. Lessons, practice and progress tracking for students and parents — starting with piano.`,
   icons: {
     icon: [
       { url: '/icon-light-32x32.png', media: '(prefers-color-scheme: light)' },

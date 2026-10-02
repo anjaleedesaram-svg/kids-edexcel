@@ -4,8 +4,11 @@ import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Hand, Mic, SkipForward, Volume2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useSkillProgress } from '@/hooks/use-progress'
-import { addSession, awardBadges, getProgress, type InputMode } from '@/lib/progress/store'
+import { useSubjectProgress } from '@/hooks/use-progress'
+import type { InputMode } from '@/lib/domain/types'
+import { addAttempt, awardBadges, getProgress, newId } from '@/lib/progress/store'
+import { LOCAL_STUDENT } from '@/lib/students'
+import { buildPianoAttempt } from '@/lib/piano/attempt'
 import { lessonNoteSet, nextLesson, type PianoLesson } from '@/lib/piano/lessons'
 import { letterOf, midiToName, noteColor, noteNameToMidi } from '@/lib/piano/notes'
 import { MicError, PianoListener, type MicErrorKind, type PitchFrame } from '@/lib/piano/pitch-detector'
@@ -17,8 +20,10 @@ import {
   startPractice,
   type PracticeState,
 } from '@/lib/piano/practice-engine'
-import { earnedBadgeIds, lessonProgress, PIANO_SKILL } from '@/lib/piano/progress'
-import { KidCard, NoteBubble } from './kid-ui'
+import { earnedBadgeIds, lessonProgress, PIANO_SUBJECT_ID } from '@/lib/piano/progress'
+import { pianoRoutes } from '@/lib/piano/routes'
+import { KidCard } from '@/components/common/kid-ui'
+import { NoteBubble } from './note-bubble'
 import { PianoKeyboard, type KeyFlash } from './piano-keyboard'
 import { PracticeResults, type PracticeOutcome } from './practice-results'
 
@@ -27,11 +32,11 @@ type Phase = 'ready' | 'requesting' | 'countdown' | 'playing' | 'results' | 'err
 const COUNTDOWN = ['3', '2', '1', 'Play!'] as const
 
 export function PianoPractice({ lesson }: { lesson: PianoLesson }) {
-  const { sessions } = useSkillProgress(PIANO_SKILL)
-  const progress = lessonProgress(sessions, lesson)
+  const { attempts } = useSubjectProgress(PIANO_SUBJECT_ID)
+  const progress = lessonProgress(attempts, lesson)
 
-  const [phase, setPhase] = useState<Phase>('ready')
-  const [mode, setMode] = useState<InputMode>('microphone')
+  const [phase, setPhaseState] = useState<Phase>('ready')
+  const [mode, setModeState] = useState<InputMode>('microphone')
   const [countdown, setCountdown] = useState(0)
   const [engine, setEngine] = useState<PracticeState>(() => startPractice(lesson, 0))
   const [flash, setFlash] = useState<KeyFlash | null>(null)
@@ -47,8 +52,16 @@ export function PianoPractice({ lesson }: { lesson: PianoLesson }) {
   const startedAtRef = useRef<{ wall: Date; clock: number }>({ wall: new Date(), clock: 0 })
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null)
-  phaseRef.current = phase
-  modeRef.current = mode
+
+  // Audio callbacks run outside React, so they read phase/mode from refs kept in sync here
+  const setPhase = (next: Phase) => {
+    phaseRef.current = next
+    setPhaseState(next)
+  }
+  const setMode = (next: InputMode) => {
+    modeRef.current = next
+    setModeState(next)
+  }
 
   const listener = () => (listenerRef.current ??= new PianoListener())
   const clock = () => listenerRef.current?.currentTime ?? performance.now() / 1000
@@ -81,41 +94,37 @@ export function PianoPractice({ lesson }: { lesson: PianoLesson }) {
     (state: PracticeState) => {
       const scores = scorePractice(state)
       const before = getProgress()
-      const pianoBefore = before.sessions.filter((s) => s.skill === PIANO_SKILL)
+      const pianoBefore = before.attempts.filter((a) => a.subjectId === PIANO_SUBJECT_ID)
       const lessonBefore = lessonProgress(pianoBefore, lesson)
       const badgesBefore = new Set([
         ...earnedBadgeIds(pianoBefore),
-        ...before.badges.filter((b) => b.skill === PIANO_SKILL).map((b) => b.id),
+        ...before.badges.filter((b) => b.subjectId === PIANO_SUBJECT_ID).map((b) => b.id),
       ])
 
-      addSession({
-        skill: PIANO_SKILL,
-        activityId: lesson.id,
-        startedAt: startedAtRef.current.wall.toISOString(),
-        durationMs: Math.max(0, Math.round((clock() - startedAtRef.current.clock) * 1000)),
-        inputMode: modeRef.current,
-        score: scores.noteAccuracy,
-        metrics: {
-          total: scores.total,
-          correct: scores.correct,
-          firstTry: scores.firstTry,
-          incorrect: scores.incorrect,
-          missed: scores.missed,
-          ...(scores.rhythm !== null ? { rhythm: scores.rhythm } : {}),
-          ...(scores.tempoBpm !== null ? { tempoBpm: scores.tempoBpm } : {}),
-        },
-      })
+      addAttempt(
+        buildPianoAttempt({
+          id: newId(),
+          studentId: LOCAL_STUDENT.id,
+          lesson,
+          state,
+          scores,
+          attemptNumber: lessonBefore.attemptCount + 1,
+          startedAt: startedAtRef.current.wall,
+          durationMs: Math.max(0, Math.round((clock() - startedAtRef.current.clock) * 1000)),
+          inputMode: modeRef.current,
+        }),
+      )
 
-      const pianoAfter = getProgress().sessions.filter((s) => s.skill === PIANO_SKILL)
+      const pianoAfter = getProgress().attempts.filter((a) => a.subjectId === PIANO_SUBJECT_ID)
       const earnedNow = earnedBadgeIds(pianoAfter)
-      awardBadges(PIANO_SKILL, earnedNow)
+      awardBadges(PIANO_SUBJECT_ID, earnedNow)
 
       setOutcome({
         scores,
         results: state.results,
-        attempts: lessonBefore.practiceCount + 1,
-        previousBest: lessonBefore.practiceCount > 0 ? lessonBefore.bestScore : null,
-        previousLatest: lessonBefore.practiceCount > 0 ? lessonBefore.latestScore : null,
+        attempts: lessonBefore.attemptCount + 1,
+        previousBest: lessonBefore.attemptCount > 0 ? lessonBefore.bestPercent : null,
+        previousLatest: lessonBefore.attemptCount > 0 ? lessonBefore.latestPercent : null,
         newBadges: earnedNow.filter((id) => !badgesBefore.has(id)),
       })
 
@@ -128,7 +137,6 @@ export function PianoPractice({ lesson }: { lesson: PianoLesson }) {
         setPhase('results')
       }, 900)
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [lesson],
   )
 
@@ -171,7 +179,6 @@ export function PianoPractice({ lesson }: { lesson: PianoLesson }) {
     if (phase !== 'playing' || engine.done) return
     const t = setTimeout(() => apply(skipNote(engineRef.current, clock())), NOTE_TIMEOUT_SECONDS * 1000)
     return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, engine.index, engine.done, apply])
 
   function runCountdown(onDone: () => void) {
@@ -188,7 +195,6 @@ export function PianoPractice({ lesson }: { lesson: PianoLesson }) {
     setEngine(fresh)
     setOutcome(null)
     setHeard(null)
-    phaseRef.current = 'playing'
     setPhase('playing')
     const nav = navigator as Navigator & {
       wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> }
@@ -302,8 +308,8 @@ export function PianoPractice({ lesson }: { lesson: PianoLesson }) {
     <>
       <ReadyView
         lesson={lesson}
-        attempts={progress.practiceCount}
-        best={progress.practiceCount ? progress.bestScore : null}
+        attempts={progress.attemptCount}
+        best={progress.attemptCount ? progress.bestPercent : null}
         onStartMic={startWithMicrophone}
         onStartTouch={startWithTouch}
         busy={phase === 'requesting' || phase === 'countdown'}
@@ -339,7 +345,7 @@ function ReadyView({
   return (
     <>
       <Link
-        href="/"
+        href={pianoRoutes.home}
         className="inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-2 font-bold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
       >
         <ArrowLeft className="size-5" aria-hidden="true" /> Lessons

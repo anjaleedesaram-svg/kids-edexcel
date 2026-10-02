@@ -25,6 +25,8 @@ export type Feedback =
   | { kind: 'skipped'; expected: string; id: number }
 
 export type PracticeState = {
+  /** Session clock time when practice started */
+  startedAt: number
   index: number
   results: NoteResult[]
   /** Session clock time when the current target note became active */
@@ -40,6 +42,7 @@ let feedbackId = 0
 
 export function startPractice(lesson: PianoLesson, now: number): PracticeState {
   return {
+    startedAt: now,
     index: 0,
     results: lesson.notes.map((n) => ({ expected: n.note, beats: n.beats, outcome: 'pending', wrongTries: 0 })),
     targetSince: now,
@@ -66,6 +69,7 @@ export function notePlayed(state: PracticeState, playedMidi: number, time: numbe
     )
     const index = state.index + 1
     return {
+      ...state,
       index,
       results,
       targetSince: time,
@@ -93,6 +97,7 @@ export function skipNote(state: PracticeState, time: number): PracticeState {
   const results = state.results.map((r, i) => (i === state.index ? { ...r, outcome: 'missed' as const } : r))
   const index = state.index + 1
   return {
+    ...state,
     index,
     results,
     targetSince: time,
@@ -162,10 +167,7 @@ export function scorePractice(state: PracticeState): PracticeScores {
   return { total, correct, firstTry, incorrect, missed, noteAccuracy, rhythm, tempoBpm }
 }
 
-/** 1–5 stars. Always at least one: showing up to practise deserves a star. */
-export function starsFor(percent: number) {
-  return Math.min(5, Math.max(1, Math.round(percent / 20)))
-}
+export { starsFor } from '@/lib/domain/progress'
 
 export function encouragement(scores: PracticeScores, previousBest: number | null) {
   const { correct, total, noteAccuracy } = scores

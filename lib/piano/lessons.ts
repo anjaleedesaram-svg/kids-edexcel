@@ -1,6 +1,7 @@
 /**
  * Piano lesson catalogue. To add a lesson, append an entry to `PIANO_LESSONS`
- * — routes, progress tracking, the journey screen and badges pick it up
+ * (and a topic to `PIANO_TOPICS` if needed) — routes, the generic course
+ * catalogue, progress tracking, the journey screen and badges pick it up
  * automatically.
  */
 
@@ -13,6 +14,8 @@ export type LessonNote = {
 
 export type PianoLesson = {
   id: string
+  /** Topic within the piano course (see lib/piano/course.ts) */
+  topicId: PianoTopicId
   number: number
   title: string
   /** One short line for children */
@@ -28,9 +31,17 @@ export type PianoLesson = {
   tips: string[]
 }
 
+export const PIANO_TOPICS = [
+  { id: 'piano-first-notes', title: 'First Notes' },
+  { id: 'piano-melodies', title: 'Simple Melodies' },
+] as const
+
+export type PianoTopicId = (typeof PIANO_TOPICS)[number]['id']
+
 export const PIANO_LESSONS: PianoLesson[] = [
   {
     id: 'meet-the-notes',
+    topicId: 'piano-first-notes',
     number: 1,
     title: 'Meet the Notes',
     tagline: 'Find C, D and E',
@@ -43,6 +54,7 @@ export const PIANO_LESSONS: PianoLesson[] = [
   },
   {
     id: 'simple-melody',
+    topicId: 'piano-melodies',
     number: 2,
     title: 'Play a Simple Melody',
     tagline: '“Mary Had a Little Lamb”',

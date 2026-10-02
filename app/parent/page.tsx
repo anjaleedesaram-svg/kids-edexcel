@@ -1,13 +1,13 @@
 import type { Metadata } from 'next'
-import { ParentPianoView } from '@/components/piano/parent-piano-view'
-import { PianoShell } from '@/components/piano/piano-shell'
+import { AppShell } from '@/components/common/app-shell'
+import { ParentHub } from '@/components/learning/parent-hub'
 
-export const metadata: Metadata = { title: 'Parent View — Piano Practice' }
+export const metadata: Metadata = { title: 'Parent View' }
 
 export default function ParentPage() {
   return (
-    <PianoShell>
-      <ParentPianoView />
-    </PianoShell>
+    <AppShell>
+      <ParentHub />
+    </AppShell>
   )
 }

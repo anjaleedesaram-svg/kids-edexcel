@@ -3,20 +3,20 @@
 import { useState } from 'react'
 import { Info, Music, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { CHILD_NAME } from '@/lib/child'
-import { useSkillProgress } from '@/hooks/use-progress'
-import { resetSkill } from '@/lib/progress/store'
-import { formatDay } from '@/lib/progress/summary'
+import { useSubjectProgress } from '@/hooks/use-progress'
+import { formatDay } from '@/lib/domain/progress'
+import { resetSubject } from '@/lib/progress/store'
+import { LOCAL_STUDENT } from '@/lib/students'
 import { getLesson } from '@/lib/piano/lessons'
-import { pianoOverview, PIANO_SKILL, type LessonProgress } from '@/lib/piano/progress'
+import { pianoOverview, PIANO_SUBJECT_ID, type LessonProgress } from '@/lib/piano/progress'
 import { ChangePill, SectionHeading } from '@/components/common/shared'
 import { ProgressChart } from './progress-chart'
 
 /** Detailed piano progress for parents — same data as the child view, more numbers. */
 export function ParentPianoView() {
-  const { sessions } = useSkillProgress(PIANO_SKILL)
-  const o = pianoOverview(sessions)
-  const recent = [...sessions].sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 12)
+  const { attempts } = useSubjectProgress(PIANO_SUBJECT_ID)
+  const o = pianoOverview(attempts)
+  const recent = [...attempts].sort((a, b) => b.startedAt.localeCompare(a.startedAt)).slice(0, 12)
   const last = recent[0]?.startedAt ?? null
 
   return (
@@ -27,11 +27,11 @@ export function ParentPianoView() {
           icon={<Music className="size-5" />}
           iconClassName="bg-piano-soft text-piano"
           title="Piano Progress"
-          description={`${CHILD_NAME}'s microphone and tap-along practice, saved on this device.`}
+          description={`${LOCAL_STUDENT.displayName}'s microphone and tap-along practice, saved on this device.`}
           demo={false}
         />
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label="Practice sessions" value={o.totalSessions} />
+          <Stat label="Practice sessions" value={o.totalAttempts} />
           <Stat label="Time practicing" value={`${o.totalMinutes} min`} />
           <Stat label="Current streak" value={`${o.streak} ${o.streak === 1 ? 'day' : 'days'}`} />
           <Stat label="Last practiced" value={formatDay(last)} />
@@ -70,7 +70,7 @@ export function ParentPianoView() {
                       </span>
                     </td>
                     <td className="py-2.5 pr-4">{getLesson(s.activityId)?.title ?? s.activityId}</td>
-                    <td className="py-2.5 pr-4 font-semibold tabular-nums">{s.score}%</td>
+                    <td className="py-2.5 pr-4 font-semibold tabular-nums">{s.percent}%</td>
                     <td className="py-2.5 pr-4 tabular-nums">{s.metrics.rhythm !== undefined ? `${s.metrics.rhythm}%` : '—'}</td>
                     <td className="py-2.5 pr-4 tabular-nums">
                       {s.metrics.correct}/{s.metrics.total} right
@@ -89,7 +89,7 @@ export function ParentPianoView() {
       </section>
 
       <MeasuresNote />
-      <ResetProgress disabled={sessions.length === 0} />
+      <ResetProgress disabled={attempts.length === 0} />
     </>
   )
 }
@@ -104,7 +104,7 @@ function Stat({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 function LessonDetail({ p }: { p: LessonProgress }) {
-  const fromTaps = p.sessions.filter((s) => s.inputMode === 'touch').length
+  const fromTaps = p.attempts.filter((a) => a.inputMode === 'touch').length
   return (
     <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm md:p-6">
       <div className="flex flex-wrap items-center gap-2">
@@ -118,30 +118,30 @@ function LessonDetail({ p }: { p: LessonProgress }) {
               : 'rounded-full bg-muted px-2.5 py-0.5 text-xs font-bold text-muted-foreground'
           }
         >
-          {p.completed ? 'Completed' : p.practiceCount ? `In progress · goal ${p.lesson.goalAccuracy}%` : 'Not started'}
+          {p.completed ? 'Completed' : p.attemptCount ? `In progress · goal ${p.lesson.goalAccuracy}%` : 'Not started'}
         </span>
       </div>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label="Best accuracy" value={p.practiceCount ? `${p.bestScore}%` : '—'} />
-        <Stat label="Latest accuracy" value={p.practiceCount ? `${p.latestScore}%` : '—'} />
-        <Stat label="Practices" value={p.practiceCount} />
+        <Stat label="Best accuracy" value={p.attemptCount ? `${p.bestPercent}%` : '—'} />
+        <Stat label="Latest accuracy" value={p.attemptCount ? `${p.latestPercent}%` : '—'} />
+        <Stat label="Practices" value={p.attemptCount} />
         <Stat label="Latest rhythm" value={p.latestRhythm !== undefined ? `${p.latestRhythm}%` : '—'} />
-        <Stat label="Last practiced" value={formatDay(p.lastPracticed)} />
+        <Stat label="Last practiced" value={formatDay(p.lastAttemptAt)} />
         <div className="rounded-xl border p-3">
           <dt className="text-xs font-semibold text-muted-foreground">Since first try</dt>
           <dd className="mt-2">
-            {p.practiceCount > 1 ? <ChangePill value={p.improvement} suffix=" pts" /> : <span className="font-heading text-2xl">—</span>}
+            {p.attemptCount > 1 ? <ChangePill value={p.improvement} suffix=" pts" /> : <span className="font-heading text-2xl">—</span>}
           </dd>
         </div>
       </dl>
 
-      {p.practiceCount > 0 ? (
+      {p.attemptCount > 0 ? (
         <>
-          <ProgressChart sessions={p.sessions} title={`${p.lesson.title}: accuracy and rhythm per practice`} />
+          <ProgressChart attempts={p.attempts} title={`${p.lesson.title}: accuracy and rhythm per practice`} />
           {fromTaps > 0 ? (
             <p className="text-xs text-muted-foreground">
-              {fromTaps} of {p.practiceCount} sessions used on-screen taps instead of the piano.
+              {fromTaps} of {p.attemptCount} sessions used on-screen taps instead of the piano.
             </p>
           ) : null}
         </>
@@ -186,7 +186,7 @@ function ResetProgress({ disabled }: { disabled: boolean }) {
             variant="destructive"
             size="lg"
             onClick={() => {
-              resetSkill(PIANO_SKILL)
+              resetSubject(PIANO_SUBJECT_ID)
               setConfirming(false)
             }}
           >

@@ -3,20 +3,20 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { getProgress, getServerProgress, subscribeProgress } from '@/lib/progress/store'
 
-/** All saved practice data, re-rendering when it changes (also across tabs). */
+/** All saved attempts and badges, re-rendering when they change (also across tabs). */
 export function useProgress() {
   return useSyncExternalStore(subscribeProgress, getProgress, getServerProgress)
 }
 
-/** Sessions and badges for one skill. */
-export function useSkillProgress(skill: string) {
+/** Attempts and badges for one subject. */
+export function useSubjectProgress(subjectId: string) {
   const data = useProgress()
   return useMemo(
     () => ({
-      sessions: data.sessions.filter((s) => s.skill === skill),
-      badges: data.badges.filter((b) => b.skill === skill),
+      attempts: data.attempts.filter((a) => a.subjectId === subjectId),
+      badges: data.badges.filter((b) => b.subjectId === subjectId),
     }),
-    [data, skill],
+    [data, subjectId],
   )
 }
 

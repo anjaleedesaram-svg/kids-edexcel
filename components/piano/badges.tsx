@@ -2,8 +2,8 @@
 
 import { Lock } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useSkillProgress } from '@/hooks/use-progress'
-import { badgeStatus, PIANO_SKILL } from '@/lib/piano/progress'
+import { useSubjectProgress } from '@/hooks/use-progress'
+import { badgeStatus, PIANO_SUBJECT_ID } from '@/lib/piano/progress'
 
 export function BadgeTile({
   emoji,
@@ -44,8 +44,8 @@ export function BadgeTile({
 }
 
 export function BadgeShelf({ limit }: { limit?: number }) {
-  const { sessions, badges } = useSkillProgress(PIANO_SKILL)
-  const list = badgeStatus(sessions, badges)
+  const { attempts, badges } = useSubjectProgress(PIANO_SUBJECT_ID)
+  const list = badgeStatus(attempts, badges)
   // Earned first, then the next ones to aim for
   const sorted = [...list].sort((a, b) => Number(b.isEarned) - Number(a.isEarned))
   const shown = limit ? sorted.slice(0, limit) : sorted

@@ -3,23 +3,25 @@
 import Link from 'next/link'
 import { ChevronRight, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { CHILD_NAME } from '@/lib/child'
-import { useSkillProgress } from '@/hooks/use-progress'
+import { useSubjectProgress } from '@/hooks/use-progress'
 import { lessonNoteSet } from '@/lib/piano/lessons'
-import { badgeStatus, pianoOverview, PIANO_SKILL, type LessonProgress } from '@/lib/piano/progress'
+import { badgeStatus, pianoOverview, PIANO_SUBJECT_ID, type LessonProgress } from '@/lib/piano/progress'
+import { pianoRoutes } from '@/lib/piano/routes'
+import { LOCAL_STUDENT } from '@/lib/students'
 import { BadgeShelf } from './badges'
-import { FloatingNotes, KeysStrip, KidCard, NoteBubble, ProgressRing } from './kid-ui'
+import { FloatingNotes, KeysStrip, KidCard, ProgressRing } from '@/components/common/kid-ui'
+import { NoteBubble } from './note-bubble'
 
 export function PianoHome() {
-  const { sessions, badges } = useSkillProgress(PIANO_SKILL)
-  const overview = pianoOverview(sessions)
-  const earnedBadges = badgeStatus(sessions, badges).filter((b) => b.isEarned).length
+  const { attempts, badges } = useSubjectProgress(PIANO_SUBJECT_ID)
+  const overview = pianoOverview(attempts)
+  const earnedBadges = badgeStatus(attempts, badges).filter((b) => b.isEarned).length
 
   return (
     <>
       <PianoHero
         streak={overview.streak}
-        totalSessions={overview.totalSessions}
+        totalSessions={overview.totalAttempts}
         badges={earnedBadges}
       />
 
@@ -44,7 +46,7 @@ export function PianoHome() {
             My badges
           </h2>
           <Link
-            href="/journey"
+            href={pianoRoutes.journey}
             className="inline-flex items-center gap-1 rounded-full bg-piano-soft px-4 py-2 text-sm font-bold text-piano transition-colors hover:bg-piano/15"
           >
             My journey <ChevronRight className="size-4" aria-hidden="true" />
@@ -68,7 +70,7 @@ function PianoHero({ streak, totalSessions, badges }: { streak: number; totalSes
       <div className="relative flex flex-col gap-4 px-5 pt-6 pb-5 sm:px-8 sm:pt-8">
         <p className="text-sm font-bold uppercase tracking-wider text-white/75">Piano Practice</p>
         <h1 id="piano-hero-heading" className="text-3xl font-semibold text-balance sm:text-5xl">
-          Hi {CHILD_NAME}! Ready to play? 🎹
+          Hi {LOCAL_STUDENT.displayName}! Ready to play? 🎹
         </h1>
         <ul className="flex flex-wrap gap-2">
           <HeroChip emoji="🔥" value={streak} label="day streak" />
@@ -92,7 +94,7 @@ function HeroChip({ emoji, value, label }: { emoji: string; value: number; label
 }
 
 function LessonCard({ progress }: { progress: LessonProgress }) {
-  const { lesson, completed, practiceCount, bestScore } = progress
+  const { lesson, completed, attemptCount: practiceCount, bestPercent: bestScore } = progress
   const notes = lessonNoteSet(lesson)
   const status = completed
     ? { text: '⭐ Completed', cls: 'bg-sunny-soft text-[oklch(0.45_0.12_70)]' }
@@ -129,7 +131,7 @@ function LessonCard({ progress }: { progress: LessonProgress }) {
         </div>
 
         <Link
-          href={`/lesson/${lesson.id}`}
+          href={pianoRoutes.lesson(lesson.id)}
           className="mt-auto flex h-14 items-center justify-center gap-2 rounded-2xl bg-piano font-heading text-xl font-semibold text-white shadow-[0_5px_0_oklch(0.42_0.17_300)] transition-all hover:brightness-105 active:translate-y-1 active:shadow-[0_1px_0_oklch(0.42_0.17_300)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
         >
           <Play className="size-5 fill-current" aria-hidden="true" />

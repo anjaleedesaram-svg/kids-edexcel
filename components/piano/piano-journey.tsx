@@ -2,15 +2,16 @@
 
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
-import { useSkillProgress } from '@/hooks/use-progress'
-import { dayKey } from '@/lib/progress/summary'
-import { pianoOverview, PIANO_SKILL, type LessonProgress } from '@/lib/piano/progress'
+import { useSubjectProgress } from '@/hooks/use-progress'
+import { dayKey } from '@/lib/domain/progress'
+import { pianoOverview, PIANO_SUBJECT_ID, type LessonProgress } from '@/lib/piano/progress'
+import { pianoRoutes } from '@/lib/piano/routes'
 import { BadgeShelf } from './badges'
-import { BlockBar, KidCard, Stars } from './kid-ui'
+import { BlockBar, KidCard, Stars } from '@/components/common/kid-ui'
 
 export function PianoJourney() {
-  const { sessions } = useSkillProgress(PIANO_SKILL)
-  const o = pianoOverview(sessions)
+  const { attempts } = useSubjectProgress(PIANO_SUBJECT_ID)
+  const o = pianoOverview(attempts)
 
   return (
     <>
@@ -29,13 +30,13 @@ export function PianoJourney() {
             </p>
           </div>
         </KidCard>
-        <BigStat emoji="🎵" label="Practice Sessions" value={o.totalSessions} />
+        <BigStat emoji="🎵" label="Practice Sessions" value={o.totalAttempts} />
         <BigStat emoji="⭐" label="Lessons Completed" value={`${o.completedCount}/${o.lessons.length}`} />
       </div>
 
       <KidCard aria-labelledby="week-heading" className="flex flex-col gap-3">
         <h2 id="week-heading" className="text-xl font-semibold">This week</h2>
-        <WeekDots days={new Set(sessions.map((s) => dayKey(s.startedAt)))} />
+        <WeekDots days={new Set(attempts.map((a) => dayKey(a.startedAt)))} />
       </KidCard>
 
       <section aria-labelledby="journey-lessons" className="flex flex-col gap-4">
@@ -101,7 +102,7 @@ function WeekDots({ days }: { days: Set<string> }) {
 }
 
 function JourneyLesson({ p }: { p: LessonProgress }) {
-  const recent = p.sessions.slice(-8)
+  const recent = p.attempts.slice(-8)
   return (
     <li>
       <KidCard className="flex flex-col gap-3">
@@ -111,20 +112,20 @@ function JourneyLesson({ p }: { p: LessonProgress }) {
             <p className="text-xs font-bold uppercase tracking-wider text-piano">Lesson {p.lesson.number}</p>
             <h3 className="truncate text-xl font-semibold">{p.lesson.title}</h3>
           </div>
-          <span className="font-heading text-3xl font-semibold tabular-nums">{p.bestScore}%</span>
+          <span className="font-heading text-3xl font-semibold tabular-nums">{p.bestPercent}%</span>
         </div>
-        <BlockBar value={p.bestScore} label={`${p.lesson.title} best score`} />
+        <BlockBar value={p.bestPercent} label={`${p.lesson.title} best score`} />
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {p.completed ? (
             <span className="rounded-full bg-sunny-soft px-3 py-1 font-bold text-[oklch(0.45_0.12_70)]">⭐ Completed</span>
-          ) : p.practiceCount > 0 ? (
+          ) : p.attemptCount > 0 ? (
             <span className="rounded-full bg-piano-soft px-3 py-1 font-bold text-piano">Keep practicing!</span>
           ) : (
-            <Link href={`/lesson/${p.lesson.id}`} className="rounded-full bg-math-soft px-3 py-1 font-bold text-math hover:brightness-95">
+            <Link href={pianoRoutes.lesson(p.lesson.id)} className="rounded-full bg-math-soft px-3 py-1 font-bold text-math hover:brightness-95">
               ✨ Try it!
             </Link>
           )}
-          {p.practiceCount > 0 ? <Stars percent={p.bestScore} size="sm" /> : null}
+          {p.attemptCount > 0 ? <Stars percent={p.bestPercent} size="sm" /> : null}
           {p.improvement > 0 ? (
             <span className="text-sm font-bold text-success">📈 +{p.improvement}% since your first try</span>
           ) : null}
@@ -136,13 +137,13 @@ function JourneyLesson({ p }: { p: LessonProgress }) {
                 <span
                   key={s.id}
                   className="flex-1 rounded-t-[4px] bg-piano/70 last:bg-piano"
-                  style={{ height: `${Math.max(8, s.score)}%` }}
+                  style={{ height: `${Math.max(8, s.percent)}%` }}
                 />
               ))}
             </div>
             <p className="text-xs font-semibold text-muted-foreground">
               Your last {recent.length} practices
-              <span className="sr-only">: {recent.map((s) => `${s.score}%`).join(', ')}</span>
+              <span className="sr-only">: {recent.map((s) => `${s.percent}%`).join(', ')}</span>
             </p>
           </div>
         ) : null}

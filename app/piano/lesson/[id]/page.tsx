@@ -12,10 +12,10 @@ export const dynamicParams = false
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const lesson = getLesson((await params).id)
-  return { title: lesson ? `${lesson.title} — Piano Practice` : 'Piano Practice' }
+  return { title: lesson ? `${lesson.title} · Piano` : 'Piano' }
 }
 
-export default async function LessonPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PianoLessonPage({ params }: { params: Promise<{ id: string }> }) {
   const lesson = getLesson((await params).id)
   if (!lesson) notFound()
   return (

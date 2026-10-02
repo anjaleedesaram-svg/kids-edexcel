@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import type { PracticeSession } from '@/lib/progress/store'
+import type { Attempt } from '@/lib/domain/types'
 
 const W = 600
 const H = 200
@@ -13,12 +13,12 @@ const SERIES = [
 ] as const
 
 /**
- * Accuracy and rhythm (both 0–100%) across practice sessions for one lesson.
+ * Accuracy and rhythm (both 0–100%) across practice attempts for one lesson.
  * One shared % axis; rhythm is dashed so the two lines differ without colour.
  */
-export function ProgressChart({ sessions, title }: { sessions: PracticeSession[]; title: string }) {
+export function ProgressChart({ attempts, title }: { attempts: Attempt[]; title: string }) {
   const [hover, setHover] = useState<number | null>(null)
-  const n = sessions.length
+  const n = attempts.length
   if (n === 0) return null
 
   const plotW = W - PAD.left - PAD.right
@@ -27,7 +27,7 @@ export function ProgressChart({ sessions, title }: { sessions: PracticeSession[]
   const y = (v: number) => PAD.top + plotH - (v / 100) * plotH
 
   const values = (key: (typeof SERIES)[number]['key']) =>
-    sessions.map((s) => (key === 'accuracy' ? s.score : s.metrics.rhythm))
+    attempts.map((s) => (key === 'accuracy' ? s.percent : s.metrics.rhythm))
 
   const path = (vals: (number | undefined)[]) => {
     let d = ''
@@ -43,7 +43,7 @@ export function ProgressChart({ sessions, title }: { sessions: PracticeSession[]
     return d
   }
 
-  const hovered = hover !== null ? sessions[hover] : null
+  const hovered = hover !== null ? attempts[hover] : null
 
   // End-of-line value labels, nudged apart when the two lines finish close together
   const endLabels = SERIES.map((s) => {
@@ -84,7 +84,7 @@ export function ProgressChart({ sessions, title }: { sessions: PracticeSession[]
               </text>
             </g>
           ))}
-          {sessions.map((s, i) =>
+          {attempts.map((s, i) =>
             n <= 8 || i === 0 || i === n - 1 || i % Math.ceil(n / 6) === 0 ? (
               <text key={s.id} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill="var(--muted-foreground)">
                 #{i + 1}
@@ -126,7 +126,7 @@ export function ProgressChart({ sessions, title }: { sessions: PracticeSession[]
           )}
 
           {/* Hit areas wider than the marks */}
-          {sessions.map((s, i) => {
+          {attempts.map((s, i) => {
             const half = n === 1 ? plotW / 2 : plotW / (n - 1) / 2
             return (
               <rect
@@ -153,7 +153,7 @@ export function ProgressChart({ sessions, title }: { sessions: PracticeSession[]
               Practice #{hover + 1} · {new Date(hovered.startedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
             </p>
             <p className="tabular-nums text-muted-foreground">
-              Accuracy <span className="font-bold text-foreground">{hovered.score}%</span>
+              Accuracy <span className="font-bold text-foreground">{hovered.percent}%</span>
               {' · '}Rhythm{' '}
               <span className="font-bold text-foreground">
                 {hovered.metrics.rhythm !== undefined ? `${hovered.metrics.rhythm}%` : '—'}

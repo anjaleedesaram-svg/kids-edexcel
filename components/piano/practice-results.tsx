@@ -6,8 +6,10 @@ import { cn } from '@/lib/utils'
 import type { PianoLesson } from '@/lib/piano/lessons'
 import { encouragement, type NoteResult, type PracticeScores } from '@/lib/piano/practice-engine'
 import { PIANO_BADGES } from '@/lib/piano/progress'
+import { pianoRoutes } from '@/lib/piano/routes'
 import { BadgeTile } from './badges'
-import { Confetti, KidCard, NoteBubble, ProgressRing, Stars } from './kid-ui'
+import { Confetti, KidCard, ProgressRing, Stars } from '@/components/common/kid-ui'
+import { NoteBubble } from './note-bubble'
 
 export type PracticeOutcome = {
   scores: PracticeScores
@@ -124,14 +126,14 @@ export function PracticeResults({
         </button>
         {next ? (
           <Link
-            href={`/lesson/${next.id}`}
+            href={pianoRoutes.lesson(next.id)}
             className="flex h-16 items-center sm:flex-1 justify-center gap-2 rounded-2xl border-2 border-piano/30 bg-card font-heading text-xl font-semibold text-piano transition-colors hover:bg-piano-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/50"
           >
             Next lesson <ArrowRight className="size-5" aria-hidden="true" />
           </Link>
         ) : null}
       </div>
-      <Link href="/" className="mx-auto rounded-full px-4 py-2 font-bold text-muted-foreground hover:bg-muted">
+      <Link href={pianoRoutes.home} className="mx-auto rounded-full px-4 py-2 font-bold text-muted-foreground hover:bg-muted">
         Back to lessons
       </Link>
 

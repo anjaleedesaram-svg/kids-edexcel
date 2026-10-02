@@ -1,10 +1,10 @@
-import { PianoHome } from '@/components/piano/piano-home'
-import { PianoShell } from '@/components/piano/piano-shell'
+import { AppShell } from '@/components/common/app-shell'
+import { LearningHome } from '@/components/learning/learning-home'
 
 export default function HomePage() {
   return (
-    <PianoShell>
-      <PianoHome />
-    </PianoShell>
+    <AppShell>
+      <LearningHome />
+    </AppShell>
   )
 }

@@ -1,11 +1,12 @@
-import { Music } from 'lucide-react'
-import { CHILD_NAME } from '@/lib/child'
+import Link from 'next/link'
+import { Footprints } from 'lucide-react'
+import { APP_NAME } from '@/lib/site'
+import { LOCAL_STUDENT } from '@/lib/students'
 
 export type HeaderLink = { href: string; label: string }
 
 const defaultLinks: HeaderLink[] = [
-  { href: '/', label: 'Lessons' },
-  { href: '/journey', label: 'My Journey' },
+  { href: '/', label: 'Home' },
   { href: '/parent', label: 'Parent View' },
 ]
 
@@ -13,22 +14,22 @@ export function SiteHeader({ links = defaultLinks, homeHref = '/' }: { links?: H
   return (
     <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 md:px-6">
-        <a href={homeHref} className="flex items-center gap-2">
+        <Link href={homeHref} className="flex items-center gap-2">
           <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <Music className="size-5" aria-hidden="true" />
+            <Footprints className="size-5" aria-hidden="true" />
           </span>
-          <span className="font-heading text-xl font-semibold">Piano Practice</span>
-        </a>
+          <span className="font-heading text-xl font-semibold">{APP_NAME}</span>
+        </Link>
         <nav aria-label="Site sections" className="ml-auto hidden md:block">
           <ul className="flex items-center gap-1">
             {links.map((l) => (
               <li key={l.href}>
-                <a
+                <Link
                   href={l.href}
                   className="rounded-lg px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-secondary-foreground"
                 >
                   {l.label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -38,9 +39,9 @@ export function SiteHeader({ links = defaultLinks, homeHref = '/' }: { links?: H
             className="flex size-9 items-center justify-center rounded-full bg-reading-soft font-heading font-semibold text-reading"
             aria-hidden="true"
           >
-            {CHILD_NAME.charAt(0)}
+            {LOCAL_STUDENT.displayName.charAt(0)}
           </span>
-          <span className="text-sm font-semibold">{CHILD_NAME}</span>
+          <span className="text-sm font-semibold">{LOCAL_STUDENT.displayName}</span>
         </div>
       </div>
     </header>

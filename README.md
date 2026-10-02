@@ -21,6 +21,19 @@ To try it on a phone on the same Wi‑Fi you need https (e.g. `npx pnpm dev --ex
 
 Production build: `npx pnpm build && npx pnpm start`.
 
+## Deploy to Vercel
+
+No extra configuration is needed — Vercel detects Next.js and pnpm automatically.
+
+1. Push this folder to its own GitHub repository.
+2. In Vercel: **Add New → Project**, import the repository, keep the defaults, click **Deploy**.
+
+Or from this folder: `npx vercel` (preview) / `npx vercel --prod`.
+
+Vercel serves the site over https, which the microphone requires. Page-view analytics
+(`@vercel/analytics`) start once you enable **Analytics** for the project in the Vercel dashboard;
+no audio or practice data is ever sent.
+
 ## Pages
 
 | Route | Screen |
